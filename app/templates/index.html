@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Sistema de gestão de estacionamento moderno e prático com geração de tickets e cobrança inteligente."
+    />
+    <title>ParkFlow - Sistema de Estacionamento Inteligente</title>
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <!-- FontAwesome Icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <!-- Custom CSS -->
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Sidebar / Navigation -->
+      <aside class="sidebar">
+        <div class="logo">
+          <i class="fa-solid fa-square-parking brand-icon"></i>
+          <h2>Park<span>Flow</span></h2>
+        </div>
+        <nav class="nav-menu">
+          <a href="#dashboard" class="nav-item active"
+            ><i class="fa-solid fa-chart-simple"></i> Dashboard</a
+          >
+          <a href="#active-tickets" class="nav-item"
+            ><i class="fa-solid fa-car-tunnel"></i> Estacionados</a
+          >
+          <a href="#history" class="nav-item"
+            ><i class="fa-solid fa-clock-rotate-left"></i> Histórico</a
+          >
+        </nav>
+        <div class="sidebar-footer">
+          <p>Ambiente Didático</p>
+          <span class="badge">v1.0.0</span>
+        </div>
+      </aside>
+
+      <!-- Main Content Area -->
+      <main class="main-content">
+        <header class="top-header">
+          <h1>Painel de Controle</h1>
+          <div class="datetime-indicator" id="header-datetime">
+            Carregando...
+          </div>
+        </header>
+
+        <!-- Cards de Métricas (KPIs) -->
+        <section class="metrics-grid">
+          <div class="metric-card" id="kpi-active">
+            <div class="metric-icon icon-cyan">
+              <i class="fa-solid fa-car"></i>
+            </div>
+            <div class="metric-info">
+              <h3>Carros Ativos</h3>
+              <p class="metric-value" id="val-active">0</p>
+            </div>
+          </div>
+          <div class="metric-card" id="kpi-revenue">
+            <div class="metric-icon icon-green">
+              <i class="fa-solid fa-hand-holding-dollar"></i>
+            </div>
+            <div class="metric-info">
+              <h3>Faturamento</h3>
+              <p class="metric-value" id="val-revenue">R$ 0,00</p>
+            </div>
+          </div>
+          <div class="metric-card" id="kpi-completed">
+            <div class="metric-icon icon-indigo">
+              <i class="fa-solid fa-receipt"></i>
+            </div>
+            <div class="metric-info">
+              <h3>Saídas Hoje</h3>
+              <p class="metric-value" id="val-completed">0</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Grid de Operações Principais -->
+        <div class="dashboard-grid">
+          <!-- Coluna de Operações (Formulários) -->
+          <div class="ops-column">
+            <!-- Formulário de Entrada (Gerar Ticket) -->
+            <div class="glass-card">
+              <div class="card-header">
+                <i class="fa-solid fa-circle-plus header-icon color-cyan"></i>
+                <h2>Registrar Entrada</h2>
+              </div>
+              <form id="entry-form" class="app-form">
+                <div class="form-group">
+                  <label for="input-plate">Placa do Veículo</label>
+                  <input
+                    type="text"
+                    id="input-plate"
+                    placeholder="ABC-1234 ou ABC1D23"
+                    required
+                    autocomplete="off"
+                  />
+                </div>
+                <div class="form-group">
+                  <label>Tipo de Veículo</label>
+                  <div class="radio-toggle-group">
+                    <input
+                      type="radio"
+                      id="type-car"
+                      name="vehicle_type"
+                      value="car"
+                      checked
+                    />
+                    <label for="type-car" class="toggle-label">
+                      <i class="fa-solid fa-car"></i> Carro
+                    </label>
+
+                    <input
+                      type="radio"
+                      id="type-moto"
+                      name="vehicle_type"
+                      value="motorcycle"
+                    />
+                    <label for="type-moto" class="toggle-label">
+                      <i class="fa-solid fa-motorcycle"></i> Moto
+                    </label>
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  id="btn-submit-entry"
+                  class="btn btn-primary btn-full"
+                >
+                  <i class="fa-solid fa-ticket"></i> Gerar Ticket
+                </button>
+              </form>
+            </div>
+
+            <!-- Seção de Cobrança / Saída -->
+            <div class="glass-card">
+              <div class="card-header">
+                <i class="fa-solid fa-receipt header-icon color-indigo"></i>
+                <h2>Registrar Saída (Cobrança)</h2>
+              </div>
+              <div class="checkout-actions">
+                <div class="search-box">
+                  <input
+                    type="text"
+                    id="search-checkout-plate"
+                    placeholder="Buscar placa ativa..."
+                    autocomplete="off"
+                  />
+                  <button id="btn-search-checkout" class="btn btn-secondary">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                  </button>
+                </div>
+
+                <div
+                  id="checkout-details-container"
+                  class="checkout-details hidden"
+                >
+                  <input type="hidden" id="checkout-ticket-id" />
+                  <div class="detail-row">
+                    <span class="label">Placa:</span>
+                    <span class="value highlight" id="checkout-val-plate"
+                      >-</span
+                    >
+                  </div>
+                  <div class="detail-row">
+                    <span class="label">Tipo:</span>
+                    <span class="value" id="checkout-val-type">-</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="label">Entrada:</span>
+                    <span class="value" id="checkout-val-entry">-</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="label">Tempo Decorrido:</span>
+                    <span class="value" id="checkout-val-duration">-</span>
+                  </div>
+                  <div class="price-box">
+                    <span class="price-label">Valor a Pagar:</span>
+                    <span class="price-value" id="checkout-val-fee"
+                      >R$ 0,00</span
+                    >
+                  </div>
+                  <div class="btn-group">
+                    <button
+                      id="btn-confirm-payment"
+                      class="btn btn-success btn-full"
+                    >
+                      <i class="fa-solid fa-check"></i> Confirmar Saída e
+                      Pagamento
+                    </button>
+                  </div>
+                </div>
+                <div id="checkout-placeholder" class="placeholder-msg">
+                  <i class="fa-solid fa-arrow-pointer"></i>
+                  <p>
+                    Selecione um veículo ativo ao lado ou digite a placa para
+                    realizar a cobrança.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Coluna de Veículos Estacionados (Ativos) -->
+          <div class="list-column">
+            <div class="glass-card full-height">
+              <div class="card-header flex-between">
+                <div class="flex-align">
+                  <i
+                    class="fa-solid fa-square-parking header-icon color-cyan"
+                  ></i>
+                  <h2>Veículos Estacionados</h2>
+                </div>
+                <span class="badge badge-info" id="active-count-badge"
+                  >0 ativos</span
+                >
+              </div>
+              <div class="list-search-wrapper">
+                <input
+                  type="text"
+                  id="filter-active-list"
+                  placeholder="Filtrar por placa..."
+                />
+              </div>
+              <div class="scrollable-container">
+                <table class="app-table" id="active-tickets-table">
+                  <thead>
+                    <tr>
+                      <th>Placa</th>
+                      <th>Tipo</th>
+                      <th>Hora Entrada</th>
+                      <th>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody id="active-list-body">
+                    <!-- Preenchido via Javascript -->
+                  </tbody>
+                </table>
+                <div id="active-list-empty" class="empty-state">
+                  <i class="fa-solid fa-warehouse color-muted"></i>
+                  <p>Nenhum veículo estacionado no momento.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabela de Histórico (Rodapé da página) -->
+        <section class="glass-card margin-top" id="history-section">
+          <div class="card-header">
+            <i
+              class="fa-solid fa-clock-rotate-left header-icon color-muted"
+            ></i>
+            <h2>Histórico Recente de Saídas</h2>
+          </div>
+          <div class="scrollable-container">
+            <table class="app-table" id="history-table">
+              <thead>
+                <tr>
+                  <th>ID Ticket</th>
+                  <th>Placa</th>
+                  <th>Tipo</th>
+                  <th>Entrada</th>
+                  <th>Saída</th>
+                  <th>Valor Pago</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="history-list-body">
+                <!-- Preenchido via Javascript -->
+              </tbody>
+            </table>
+            <div id="history-empty" class="empty-state">
+              <i class="fa-solid fa-folder-open color-muted"></i>
+              <p>Nenhuma transação concluída ainda.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Modal de Impressão de Ticket (Simulador) -->
+    <div id="ticket-modal" class="modal-overlay hidden">
+      <div class="modal-content">
+        <div class="ticket-receipt">
+          <div class="ticket-header">
+            <i class="fa-solid fa-square-parking font-logo"></i>
+            <h3>PARKFLOW ESTACIONAMENTO</h3>
+            <p>Comprovante de Entrada</p>
+          </div>
+          <div class="ticket-body">
+            <div class="ticket-field">
+              <span class="t-label">NÚMERO DO TICKET</span>
+              <span class="t-value" id="modal-ticket-id">0001</span>
+            </div>
+            <div class="ticket-field">
+              <span class="t-label">PLACA DO VEÍCULO</span>
+              <span class="t-value uppercase" id="modal-ticket-plate"
+                >ABC-1234</span
+              >
+            </div>
+            <div class="ticket-field">
+              <span class="t-label">TIPO DE VEÍCULO</span>
+              <span class="t-value" id="modal-ticket-type">CARRO</span>
+            </div>
+            <div class="ticket-field">
+              <span class="t-label">DATA/HORA DE ENTRADA</span>
+              <span class="t-value" id="modal-ticket-time"
+                >29/06/2026 18:50:00</span
+              >
+            </div>
+            <div class="ticket-barcode">
+              <div class="barcode-lines"></div>
+              <span class="barcode-text" id="modal-ticket-barcode-val"
+                >*PF0001*</span
+              >
+            </div>
+            <div class="ticket-rules">
+              <p>Tolerância: 15 minutos</p>
+              <p>Carro: R$ 10,00/hora | Moto: R$ 5,00/hora</p>
+              <p>
+                Guarde este ticket. Não nos responsabilizamos por objetos
+                deixados no interior do veículo.
+              </p>
+            </div>
+          </div>
+          <div class="ticket-footer">
+            <button class="btn btn-secondary" id="btn-close-modal">
+              Fechar
+            </button>
+            <button
+              class="btn btn-primary"
+              id="btn-print-modal"
+              onclick="window.print()"
+            >
+              <i class="fa-solid fa-print"></i> Imprimir
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom JavaScript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  </body>
+</html>

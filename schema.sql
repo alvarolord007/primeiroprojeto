@@ -1,0 +1,12 @@
+CREATE DATABASE IF NOT EXISTS parking_db;
+USE parking_db;
+
+CREATE TABLE IF NOT EXISTS tickets (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    plate VARCHAR(20) NOT NULL,
+    vehicle_type VARCHAR(20) NOT NULL,
+    entry_time DATETIME NOT NULL,
+    exit_time DATETIME NULL,
+    fee DECIMAL(10, 2) NULL,
+    status ENUM('ACTIVE','PAID') DEFAULT 'ACTIVE'
+);
